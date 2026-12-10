@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Document check · Zenco Systems Ltd</title>
+<style>
+  :root { --ink:#141414; --ink2:#5b5b60; --paper:#f4f4f6; --card:#fff; --line:#e6e6ea; --brand:#F7680A;
+          --g:#137a43; --gs:#ddf3e6; --a:#8a5a00; --as:#fcf0d2; --r:#b3261e; --rs:#fbe3e0; }
+  @media (prefers-color-scheme: dark) { :root { --ink:#f5f5f5; --ink2:#a8a8ae; --paper:#000; --card:#17171a; --line:#2a2a2f; --g:#6fd39b; --gs:#0f2b1c; --a:#f0c060; --as:#2e2408; --r:#ff8a80; --rs:#33100e; } }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--paper); color: var(--ink); font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  main { max-width: 460px; margin: 0 auto; padding: 28px 18px 40px; }
+  .brand { display: flex; align-items: center; gap: 10px; color: var(--ink2); font-size: 14px; }
+  .brand i { width: 28px; height: 28px; border-radius: 8px; background: var(--brand); display: inline-block; }
+  h1 { font-size: 26px; font-weight: 600; margin: 18px 0 16px; }
+  .card { background: var(--card); border-radius: 22px; padding: 18px 20px; margin-bottom: 14px; }
+  .res { text-align: center; border-radius: 22px; padding: 20px; margin-bottom: 14px; }
+  .res b { display: block; font-size: 20px; margin-top: 4px; }
+  .res span { font-size: 14px; }
+  .ok { background: var(--gs); color: var(--g); } .warn { background: var(--as); color: var(--a); } .bad { background: var(--rs); color: var(--r); }
+  .res svg { width: 36px; height: 36px; }
+  h2 { font-size: 17px; margin: 0 0 10px; }
+  dl { display: grid; grid-template-columns: auto 1fr; gap: 6px 16px; margin: 0; font-size: 14.5px; }
+  dt { color: var(--ink2); } dd { margin: 0; text-align: right; font-weight: 500; }
+  ul { margin: 6px 0 0; padding-left: 20px; font-size: 14px; }
+  .muted { color: var(--ink2); font-size: 13.5px; }
+  form { display: flex; gap: 8px; }
+  input { flex: 1; min-width: 0; font: 600 18px ui-monospace, Menlo, Consolas, monospace; letter-spacing: .06em; text-transform: uppercase; padding: 11px 14px; border-radius: 14px; border: 1.5px solid var(--line); background: var(--paper); color: var(--ink); }
+  button { font: 600 15px system-ui, sans-serif; border: 0; border-radius: 999px; padding: 0 20px; background: #C2510C; color: #fff; cursor: pointer; }
+  .code { font-family: ui-monospace, Menlo, Consolas, monospace; }
+</style>
+</head>
+<body>
+<main>
+  <div class="brand"><i></i>Zenco Systems Ltd</div>
+  <h1>Document check</h1>
+  <div id="out"></div>
+  <div class="card">
+    <form id="f"><input id="code" placeholder="ZA-7K3P-9QX2" autocomplete="off" autocapitalize="characters" aria-label="Check code"><button>Check</button></form>
+    <p class="muted" style="margin:10px 0 0">Enter the code printed next to the QR code, or scan the QR code with your phone camera.</p>
+  </div>
+  <p class="muted">This page tells you whether a document printed by Zenco Accounts is genuine and whether its figures still match Zenco's records. It shows only the summary printed on the document. Staff can see the full record by entering the code in the Zenco Accounts app (Check a document).</p>
+</main>
+<script>
+(function () {
+  var ICON = {
+    ok: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></svg>',
+    warn: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 2 20h20z"/><path d="M12 10v4M12 17.5v.5"/></svg>',
+    bad: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m9 9 6 6M15 9l-6 6"/></svg>'
+  };
+  var out = document.getElementById('out'), input = document.getElementById('code');
+  var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
+  var fmt = function (v) { var k = String(v || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 10); return [k.slice(0, 2), k.slice(2, 6), k.slice(6, 10)].filter(Boolean).join('-'); };
+  var when = function (t) { try { return new Date(t).toLocaleString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }); } catch (e) { return t; } };
+
+  // Which database to ask: from the QR link, remembered for typed codes.
+  var h = new URLSearchParams(location.hash.slice(1));
+  var db = { s: h.get('s'), k: h.get('k') };
+  try { if (db.s && db.k) localStorage.setItem('zenco-check-db', JSON.stringify(db)); else db = JSON.parse(localStorage.getItem('zenco-check-db') || '{}'); } catch (e) {}
+  if (h.get('demo')) { input.value = fmt(h.get('c')); show('warn', 'Sample document', 'This was printed from the app\'s sample data, not from Zenco\'s real records, so it can\'t be checked. Print it again while signed in to Zenco Accounts.'); }
+  else if (h.get('c')) { input.value = fmt(h.get('c')); check(input.value); }
+  if (location.hash) history.replaceState(null, '', location.pathname); // keep the address bar tidy
+
+  input.addEventListener('input', function () { input.value = fmt(input.value); });
+  document.getElementById('f').addEventListener('submit', function (e) { e.preventDefault(); check(input.value); });
+
+  function show(cls, title, text, body) {
+    out.innerHTML = '<div class="res ' + cls + '">' + ICON[cls] + '<b>' + title + '</b><span>' + text + '</span></div>' + (body || '');
+  }
+  function check(code) {
+    code = fmt(code);
+    if (code.replace(/-/g, '').length !== 10) { show('bad', 'Check the code', 'The code has 10 letters and numbers, like ZA-7K3P-9QX2.'); return; }
+    if (!db.s || !db.k) { show('warn', 'Scan the QR code first', 'This QR code doesn\'t say where Zenco\'s records are. Scan the QR code on a document printed from Zenco Accounts while signed in. Codes from sample data can\'t be checked.'); return; }
+    out.innerHTML = '<p class="muted">Checking…</p>';
+    var host = db.s.indexOf('.') > 0 ? db.s : db.s + '.supabase.co';
+    var headers = { 'Content-Type': 'application/json', apikey: db.k };
+    if (/^eyJ/.test(db.k)) headers.Authorization = 'Bearer ' + db.k;
+    fetch('https://' + host + '/rest/v1/rpc/verify_doc', { method: 'POST', headers: headers, body: JSON.stringify({ p_code: code }) })
+      .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+      .then(function (r) {
+        if (!r || !r.found) { show('bad', 'Not found', 'This code wasn\'t issued by Zenco Accounts. Check it was typed correctly. If it was, treat the document as not genuine and contact Zenco Systems Ltd.'); return; }
+        var ok = r.status === 'ok';
+        var rows = (r.summary || []).map(function (p) { return '<dt>' + esc(p[0]) + '</dt><dd>' + esc(p[1]) + '</dd>'; }).join('');
+        var changes = (r.changes || []).length ? '<h2 style="margin-top:16px">What changed</h2><ul>' + r.changes.map(function (c) { return '<li>' + esc(c) + '</li>'; }).join('') + '</ul>' : '';
+        show(ok ? 'ok' : 'warn', ok ? 'Genuine' : 'Genuine, but changed since',
+          ok ? 'The figures match Zenco\'s records. Compare them with the paper.' : 'Made by Zenco Accounts, but the records changed after it was printed. Ask Zenco for a fresh copy.',
+          '<div class="card"><h2>' + esc(r.title) + '</h2><dl>' + rows + '<dt>Printed by</dt><dd>' + esc(r.created_by || '') + '</dd><dt>Printed</dt><dd>' + esc(when(r.created_at)) + '</dd><dt>Code</dt><dd class="code">' + esc(r.code) + '</dd></dl>' + changes + '</div>');
+      })
+      .catch(function () { show('warn', 'Couldn\'t check right now', 'No connection to Zenco\'s records. Check your internet and try again.'); });
+  }
+})();
+</script>
+</body>
+</html>

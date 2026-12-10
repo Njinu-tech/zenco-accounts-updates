@@ -1,0 +1,20 @@
+{
+ "version": "1.0.30",
+ "published": "2026-12-10T13:21:39.871Z",
+ "bundle": {
+  "file": "bundle-1.0.30.zip",
+  "size": 1640388,
+  "sha256": "87adbdc9c3e665d0c7790ae73c6370eea4681b06e2ccc752d2f59325295182d7",
+  "sig": "UyYKjrvsr462g+zSwI+bHOku5o8DLbzjGFUHxMwGeefSWDYRAnSu21fIsI2vSHbAsDTnxxKKpqH4ZWJzgaDmSg=="
+ },
+ "android": {
+  "hash": "698e30a35d8d25c84395de11a7287883eb0be54cf7e0f6058140d65e91435c6d",
+  "minBuild": 28,
+  "version": "1.0.28",
+  "apk": "android/Zenco-Accounts-1.0.28.apk"
+ },
+ "windows": {
+  "hash": "5508d59da712e778c2d056bcfb0f730e830f485ed930c75708d25f8aa6e15c68",
+  "minVersion": "1.0.28"
+ }
+}
